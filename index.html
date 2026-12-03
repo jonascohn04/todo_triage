@@ -750,9 +750,6 @@
       <div class="brand-mark"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg></div>
       <div class="brand-title">OmniTask</div>
     </div>
-    <div class="header-actions">
-      <button class="btn btn-on-dark btn-sm" onclick="openGuideModal()"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>Anbindung und Hosting</button>
-    </div>
   </header>
 
   <!-- App Body -->
@@ -1013,58 +1010,6 @@
 
       </div>
     </main>
-  </div>
-
-  <!-- Modal: Anbindung und Hosting -->
-  <div class="modal-overlay" id="guide-modal">
-    <div class="modal-card wide" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
-      <div class="modal-header">
-        <h3 class="modal-title" id="guide-modal-title">Anbindung, Spracheingabe und Hosting</h3>
-        <button class="icon-btn" onclick="closeGuideModal()" aria-label="Schließen"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-      </div>
-
-      <div class="guide-block">
-        <div class="guide-title">Spracheingabe am Handy</div>
-        <div class="step-list">
-          <div class="step-item">
-            <div class="step-number">A</div>
-            <div><strong>In der Web-App:</strong> Tippe unter <code>Aufgabe erfassen</code> auf <code>Diktieren</code>. Die Web Speech API schreibt deine Stimme ins Eingabefeld und fordert eine kurze Bestätigung an, bevor der Task in die Inbox wandert.</div>
-          </div>
-          <div class="step-item">
-            <div class="step-number">B</div>
-            <div><strong>Mit Siri und iOS-Kurzbefehlen:</strong> Baue einen Kurzbefehl aus <em>Diktieren</em> und <em>Webinhalt an Webhook senden (POST)</em>, zum Beispiel an n8n oder Make. Dort wird die Aufgabe automatisch als Inbox-Eingang gespeichert.</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="guide-block">
-        <div class="guide-title">Kanäle anbinden</div>
-        <div class="step-list">
-          <div class="step-item">
-            <div class="step-number">1</div>
-            <div><strong>Mit n8n, Make oder Zapier:</strong> Richte pro Kanal einen Trigger ein. Alle Nachrichten landen zuerst in deiner Inbox.
-              <br>Slack: gespeicherte Nachricht oder Emoji-Reaktion löst einen Webhook aus.
-              <br>E-Mail: Weiterleitung an eine Sammeladresse löst einen Webhook aus.
-              <br>Google Chat / Meeting: Webhook bei neuen Nachrichten oder Notizen.
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="guide-block">
-        <div class="guide-title">Hosting</div>
-        <div class="step-list">
-          <div class="step-item">
-            <div class="step-number">1</div>
-            <div>Lade die Datei <code>index.html</code> bei Vercel, Netlify, GitHub Pages oder auf deinem eigenen Server hoch. Mehr braucht die App nicht.</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <button class="btn btn-primary" onclick="closeGuideModal()">Schließen</button>
-      </div>
-    </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite">
