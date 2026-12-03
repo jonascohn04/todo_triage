@@ -1072,6 +1072,9 @@
   </div>
 
   <script>
+    // TRAGE HIER DEINE GENERIERTE GOOGLE APPS SCRIPT WEB-APP-URL EIN:
+    const API_URL = "https://script.google.com/macros/s/AKfycbxVVUug8VlOSkvqenMS3Kfn7uF_XuUwMjJ6lcYT0yMuoQqckHukh5IibMgwmjwh_k_9/exec";
+
     // Clean production initial catalog with ZERO sample tasks
     const DEFAULT_PROJECT = "Allgemeine To-Dos";
     const INITIAL_PROJECTS = [DEFAULT_PROJECT];
@@ -1097,14 +1100,31 @@
       return `${n} %`;
     }
 
-    function loadState() {
+    // 1. Tasks vom Google Drive laden statt localStorage
+    async function loadState() {
       try {
-        const savedTasks = localStorage.getItem('omnitask_tasks');
+        const response = await fetch(API_URL);
+        if (!response.ok) throw new Error("Netzwerk-Antwort war nicht ok");
+        const loadedTasks = await response.json();
+        tasks = loadedTasks || [];
+        
+        // Versuche trotzdem, Projekte lokal zu lesen oder nutze Standard
         const savedProjects = localStorage.getItem('omnitask_projects');
-        if (savedTasks) tasks = JSON.parse(savedTasks);
-        if (savedProjects) projects = JSON.parse(savedProjects);
+        if (savedProjects) {
+          projects = JSON.parse(savedProjects);
+        } else {
+          projects = [...INITIAL_PROJECTS];
+        }
       } catch (e) {
-        console.log("Using clean initial state");
+        console.warn("Fehler beim Laden der Tasks von Google Drive. Nutze localStorage Fallback.", e);
+        try {
+          const savedTasks = localStorage.getItem('omnitask_tasks');
+          const savedProjects = localStorage.getItem('omnitask_projects');
+          if (savedTasks) tasks = JSON.parse(savedTasks);
+          if (savedProjects) projects = JSON.parse(savedProjects);
+        } catch (localError) {
+          console.error("Local storage ebenfalls unvollständig", localError);
+        }
       }
       
       if (!projects || projects.length === 0) projects = [...INITIAL_PROJECTS];
@@ -1121,17 +1141,33 @@
       }
     }
 
-    function saveState() {
+    // 2. Tasks im Google Drive speichern
+    async function saveState() {
+      // Lokales Backup behalten
       try {
         localStorage.setItem('omnitask_tasks', JSON.stringify(tasks));
         localStorage.setItem('omnitask_projects', JSON.stringify(projects));
       } catch (e) {
-        // Storage unavailable
+        // Storage unzugänglich
+      }
+      
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          mode: "no-cors", // Verhindert CORS-Fehler im Browser
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(tasks)
+        });
+        console.log("Tasks erfolgreich auf Google Drive synchronisiert!");
+      } catch (error) {
+        console.error("Fehler beim Speichern der Tasks auf Google Drive:", error);
       }
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
-      loadState();
+    document.addEventListener('DOMContentLoaded', async () => {
+      await loadState();
       populateProjectDropdowns();
       initSpeechRecognition();
       updateAllViews();
@@ -1332,24 +1368,24 @@
       );
     }
 
-    function toggleTaskCompletion(id) {
+    async function toggleTaskCompletion(id) {
       const task = tasks.find(t => t.id === id);
       if (task) {
         task.completed = !task.completed;
-        saveState();
+        await saveState();
         updateAllViews();
         showToast(task.completed ? "Aufgabe als erledigt markiert" : "Aufgabe wieder geöffnet");
       }
     }
 
-    function deleteTask(id) {
+    async function deleteTask(id) {
       tasks = tasks.filter(t => t.id !== id);
-      saveState();
+      await saveState();
       updateAllViews();
       showToast("Aufgabe gelöscht");
     }
 
-    function submitDedicatedTask() {
+    async function submitDedicatedTask() {
       const input = document.getElementById('dedicated-task-input');
       const title = input.value.trim();
       if (!title) return;
@@ -1367,7 +1403,7 @@
       };
 
       tasks.unshift(newTask);
-      saveState();
+      await saveState();
       input.value = "";
       
       const banner = document.getElementById('voice-confirmation-banner');
@@ -1377,7 +1413,7 @@
       showToast("Aufgabe im Posteingang gespeichert");
     }
 
-    function quickTriageTask(id) {
+    async function quickTriageTask(id) {
       const task = tasks.find(t => t.id === id);
       if (!task) return;
 
@@ -1390,7 +1426,7 @@
       else if (newTiming === '2') task.timing = 'Diese Woche';
       else if (newTiming === '3') task.timing = 'Demnächst';
 
-      saveState();
+      await saveState();
       updateAllViews();
       showToast("Triage aktualisiert");
     }
@@ -1441,7 +1477,7 @@
     }
 
     // Triage & Automatic Project Creation upon approval
-    function approveTaskTriage(id, targetTiming) {
+    async function approveTaskTriage(id, targetTiming) {
       const task = tasks.find(t => t.id === id);
       if (!task) return;
 
@@ -1460,7 +1496,7 @@
 
       task.project = assignedProj;
       task.timing = targetTiming;
-      saveState();
+      await saveState();
       updateAllViews();
       showToast(`Triage bestätigt: „${targetTiming}“ in „${assignedProj}“`);
     }
@@ -1561,15 +1597,15 @@
         datalist.id = 'project-datalist';
         document.body.appendChild(datalist);
       }
-      datalist.innerHTML = projects.map(p => `<option value="${escapeHTML(p)}">`).join('');
+      datalist.innerHTML = projects.map(p => `<option value="${escapeHTML(p)}">`);
     }
 
-    function addNewProjectPrompt() {
+    async function addNewProjectPrompt() {
       const name = prompt("Name des neuen Projekts:");
       if (name && name.trim()) {
         const fullProjName = cleanProjectName(name.trim());
         if (!projects.includes(fullProjName)) projects.push(fullProjName);
-        saveState();
+        await saveState();
         populateProjectDropdowns();
         document.getElementById('project-selector').value = fullProjName;
         updateAllViews();
